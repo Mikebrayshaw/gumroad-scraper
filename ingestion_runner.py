@@ -12,7 +12,7 @@ import json
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
-from typing import Iterable, List, Optional, Tuple
+from typing import Any, Iterable, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
 from sqlalchemy import Column, DateTime, Float, Integer, String, UniqueConstraint, create_engine
@@ -23,6 +23,22 @@ from platforms import get_scraper
 from supabase_utils import SupabasePersistence
 
 Base = declarative_base()
+
+
+def _normalize_scraper_result(result: Any) -> list[Product]:
+    """Normalize platform scraper output to a product list.
+
+    Supports legacy/list-only scrapers and tuple-returning scrapers that attach
+    debug metadata as ``(products, debug_info)``.
+    """
+    if isinstance(result, tuple):
+        if not result:
+            return []
+        products = result[0]
+    else:
+        products = result
+
+    return list(products)
 
 
 class ProductRecord(Base):
@@ -245,12 +261,13 @@ async def run_job(
     print(f"Detailed ratings: {'yes' if get_details else 'no'}")
     print("=" * 80)
 
-    products = await scraper(
+    scrape_result = await scraper(
         category_url=url,
         max_products=max_products,
         get_detailed_ratings=get_details,
         rate_limit_ms=rate_limit_ms,
     )
+    products = _normalize_scraper_result(scrape_result)
 
     csv_path = None
     if args.save_csv_dir:

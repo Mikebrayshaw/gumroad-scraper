@@ -7,12 +7,13 @@ and Whop) without changing the runner logic. Scrapers should share a
 compatible signature to keep cross-platform orchestration simple.
 """
 from collections.abc import Awaitable, Callable
-from typing import Dict, List
+from typing import Any, Dict, List, Tuple
 
 from gumroad_scraper import Product, scrape_discover_page
 from whop_scraper import scrape_whop_search
 
-ScraperFn = Callable[..., Awaitable[List[Product]]]
+ScraperResult = List[Product] | Tuple[List[Product], dict[str, Any] | None]
+ScraperFn = Callable[..., Awaitable[ScraperResult]]
 
 _SCRAPERS: Dict[str, ScraperFn] = {
     "gumroad": scrape_discover_page,
